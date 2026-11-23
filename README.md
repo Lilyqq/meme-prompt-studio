@@ -1,3 +1,18 @@
+
+---
+title: Meme Prompt Studio
+emoji: 🎨
+colorFrom: green
+colorTo: blue
+sdk: static
+app_file: index.html
+pinned: false
+---
+
+# Meme Prompt Studio
+
+A mobile-friendly visual meme prompt builder.
+
 # Meme Prompt Studio Phase 2.1
 
 Static HTML/CSS/JS. Launch with VS Code Live Server (localhost) or host over HTTPS for clipboard support.
