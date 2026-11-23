@@ -1,19 +1,76 @@
 <!doctype html>
-<html>
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<title>My static Space</title>
-		<link rel="stylesheet" href="style.css" />
-	</head>
-	<body>
-		<div class="card">
-			<h1>Welcome to your static Space!</h1>
-			<p>You can modify this app directly by editing <i>index.html</i> in the Files and versions tab.</p>
-			<p>
-				Also don't forget to check the
-				<a href="https://huggingface.co/docs/hub/spaces" target="_blank">Spaces documentation</a>.
-			</p>
-		</div>
-	</body>
-</html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4f0">
+  <title>Meme Prompt Studio — Phase 2.1</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.1 · 素材複製與任務總覽</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
+    <nav class="tabs" aria-label="主要功能"><button class="tab active" data-tab="assets">① 素材</button><button class="tab" data-tab="canvas">② 框選</button><button class="tab" data-tab="regions">③ 修改卡片</button><button class="tab" data-tab="style">④ 全域風格</button><button class="tab" data-tab="export">⑤ 輸出</button></nav>
+    <main>
+      <section class="panel active" id="panel-assets">
+        <div class="section-heading"><div><h1>素材庫</h1><p>先放入梗圖，再加入想置換的人物或物件參考照。</p></div></div>
+        <div class="asset-grid">
+          <div class="card upload-card"><div class="row-between"><h2>原始梗圖</h2><span class="pill">必要</span></div><label class="file-target" for="memeInput"><span class="target-symbol">▧</span><strong id="memeName">點擊上傳梗圖</strong><small>JPG / PNG / WebP，建議 10 MB 以下</small></label><input id="memeInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><img id="memePreview" class="asset-preview hidden" alt="梗圖預覽"><div class="muted tip">更換原圖時將清除原有框選，避免位置錯誤。</div></div>
+          <div class="card"><div class="row-between"><h2>參考素材</h2><span class="pill" id="referenceCount">0 張</span></div><label class="file-target compact" for="referenceInput"><span class="target-symbol">＋</span><strong>新增人物／物件照片</strong><small>可一次選取多張，最多 10 張</small></label><input id="referenceInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><div id="references" class="references"><p class="empty">還沒有參考素材</p></div></div>
+        </div>
+        <div class="footer-action"><button class="primary" id="goCanvas">下一步：框選梗圖 →</button></div>
+      </section>
+      <section class="panel" id="panel-canvas">
+        <div class="section-heading"><div><h1>框選梗圖</h1><p>在圖片上拖曳建立矩形，或切換「移動」來檢視畫面。</p></div></div>
+        <div class="workspace"><div class="canvas-main card"><div class="toolbar"><div class="toolset"><button class="tool selected" id="drawMode" aria-pressed="true">▣ 框選</button><button class="tool" id="panMode" aria-pressed="false">✥ 移動</button></div><div class="toolset"><button class="tool" id="zoomOut" title="縮小">−</button><button class="tool" id="fitCanvas" title="符合畫面">適應</button><button class="tool" id="zoomIn" title="放大">＋</button></div></div><div class="canvas-viewport" id="canvasViewport"><canvas id="editorCanvas" aria-label="梗圖矩形框選畫布"></canvas><div class="canvas-placeholder" id="canvasPlaceholder">請先到「素材」上傳原始梗圖</div></div><p class="hint" id="canvasHint">在圖片上拖曳建立框選區域。雙指可縮放；點擊標註可編輯。</p></div><aside class="card region-sidebar"><div class="row-between"><h2>框選區域</h2><span class="pill" id="regionCount">0 區</span></div><div id="regionQuickList" class="quick-list"><p class="empty">框選後會顯示在這裡</p></div><button class="secondary full" id="goRegions">編輯所有修改卡片 →</button></aside></div>
+      </section>
+      <section class="panel" id="panel-regions">
+        <div class="section-heading"><div><h1>區域修改卡片</h1><p>告訴 AI 每個編號的框選區域應該如何修改。</p></div></div>
+        <div class="region-editor-layout">
+          <aside class="card preview-panel" id="previewPanel">
+            <div class="row-between"><h2>梗圖區域預覽</h2><button type="button" class="ghost small" id="togglePreview" aria-pressed="false">放大預覽</button></div>
+            <p class="muted preview-help">點擊圖上的編號或框線，快速找到對應的修改卡片。</p>
+            <div class="region-preview-surface"><canvas id="regionPreviewCanvas" tabindex="0" aria-label="梗圖區域預覽，點擊框選以切換編輯卡片"></canvas><div id="regionPreviewEmpty" class="preview-empty">請先上傳梗圖並框選區域</div></div>
+            <div class="preview-legend"><span><i class="legend-active"></i>目前選取</span><span><i class="legend-other"></i>其他區域</span></div>
+            <div id="regionChips" class="region-chips" aria-label="區域快速切換"></div>
+          </aside>
+          <div id="regionCards" class="region-cards"><div class="empty-state">尚無框選區域。回到「框選」分頁新增。</div></div>
+        </div>
+        <div class="footer-action"><button class="secondary" id="backCanvas">← 返回框選</button><button class="primary" id="previewPrompt">繼續：全域風格 →</button></div>
+        <div class="card prompt-preview hidden" id="promptBox"><div class="row-between"><h2>指令預覽</h2><button id="copyPrompt" class="ghost small">複製文字</button></div><p class="muted">這是第一階段的區域指令預覽；下一階段才會加入全域風格及完整任務包。</p><pre id="promptOutput"></pre></div>
+      </section>
+      <section class="panel" id="panel-style">
+        <div class="section-heading"><div><h1>全域風格設定</h1><p>這些設定會轉為文字指令，並非 AI 模型的精確參數。</p></div></div>
+        <div class="style-grid">
+          <div class="card style-fields">
+            <h2>整體畫風</h2>
+            <label class="form-field"><span>創作模式</span><select id="globalStyle"><option value="original">保留原梗圖畫風</option><option value="realistic">寫實搞笑</option><option value="comic">誇張漫畫</option><option value="line">黑白簡單線條</option><option value="doodle">聯絡簿塗鴉</option></select></label>
+            <label class="form-field"><span>人物相似度 <output id="resemblanceValue">5 / 5</output></span><input id="resemblance" type="range" min="1" max="5" value="5"></label>
+            <label class="form-field"><span>搞笑誇張度 <output id="humorValue">3 / 5</output></span><input id="humor" type="range" min="1" max="5" value="3"></label>
+            <label class="form-field"><span>構圖保留度 <output id="compositionValue">5 / 5</output></span><input id="composition" type="range" min="1" max="5" value="5"></label>
+            <label class="form-field"><span>全圖額外要求</span><textarea id="globalNote" rows="4" placeholder="例如：背景簡化、保留原有字幕，整張畫成可以畫在聯絡簿上的簡單線條圖"></textarea></label>
+          </div>
+          <div class="card style-help"><h2>如何理解這些選項？</h2><p>相似度越高，Prompt 會越強調人物的辨識特徵；搞笑程度越高，會越鼓勵誇張的表情與姿態；構圖保留度越高，越強調原圖位置與動作。</p><p class="muted">請注意：生成式圖片模型仍可能調整未指定的內容。輸出會搭配原圖與標註圖，提高理解機會。</p></div>
+        </div>
+        <div class="footer-action"><button class="secondary" id="backRegions">← 返回修改卡片</button><button class="primary" id="goExport">下一步：產生任務包 →</button></div>
+      </section>
+      <section class="panel" id="panel-export">
+        <div class="section-heading"><div><h1>輸出創作任務包</h1><p>可複製一張任務總覽圖快速使用，也能單獨複製高畫質素材；ZIP 僅供備份。</p></div></div>
+        <div class="export-layout">
+          <div class="card export-preview"><h2>標註圖預覽</h2><p class="muted">編號僅供 ChatGPT 理解，生成結果不應保留。</p><img id="exportAnnotatedPreview" class="export-image hidden" alt="標註圖預覽"><div id="exportEmpty" class="empty">尚未上傳梗圖</div><div class="row-between overview-heading"><h2>任務總覽圖</h2><span class="pill">一張圖帶走對應關係</span></div><img id="exportOverviewPreview" class="export-image hidden" alt="任務總覽圖預覽"><p class="muted" id="overviewHint">總覽圖用於識別，人物細節建議補充原始照片。</p><h2>個別素材：直接複製或下載</h2><p class="muted">每張素材提供複製按鈕；複製時不會在原始照片上加標籤。</p><div id="exportFiles" class="export-file-list"></div></div>
+          <div class="export-controls">
+            <div class="card"><div class="row-between"><h2>快速使用（推薦）</h2><span class="pill">不需 ZIP</span></div><p class="muted">① 複製任務總覽圖 → ② 複製 Prompt → ③ 在 ChatGPT 貼上。若臉不夠清晰，再附高畫質個別素材。</p>
+              <div class="export-buttons"><button class="primary" id="exportCopyPrompt">複製完整 Prompt</button><button class="secondary" id="exportCopyOverview">複製任務總覽圖</button><button class="secondary" id="exportCopyImage">複製標註圖</button><button class="secondary" id="exportSaveImages">下載任務總覽圖</button><button class="ghost" id="exportOpenChatGPT">開啟 ChatGPT ↗</button></div>
+              <p class="muted compact-text">每次複製圖片一般只能貼上一張；部分手機瀏覽器不支援圖片剪貼簿，請使用個別「下載」備案。開啟 ChatGPT 不會自動附上圖片或指令。</p>
+            </div>
+            <div class="card"><div class="row-between"><h2>完整指令預覽</h2><button class="ghost small" id="exportRefresh">更新預覽</button></div><pre id="exportPrompt"></pre></div>
+            <details class="card backup-details"><summary>進階：下載完整 ZIP 備份</summary><p class="muted">包括原始梗圖、標註圖、所有參考照片、prompt.txt 與 project.json。不是日常上傳給 ChatGPT 的檔案。</p><button class="secondary full" id="exportZip">下載完整 ZIP</button></details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="app-footer">照片與編輯資料只保留在目前瀏覽器，本原型不會上傳到伺服器。 · 本機 IndexedDB 草稿</footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body></html>
