@@ -9,7 +9,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.3 · 完整精準分享</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
+    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.3.1 · 完整精準分享</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
     <nav class="tabs" aria-label="主要功能"><button class="tab active" data-tab="assets">① 素材</button><button class="tab" data-tab="canvas">② 框選</button><button class="tab" data-tab="regions">③ 修改卡片</button><button class="tab" data-tab="style">④ 全域風格</button><button class="tab" data-tab="export">⑤ 輸出</button></nav>
     <main>
       <section class="panel active" id="panel-assets">
@@ -55,7 +55,7 @@
         <div class="footer-action"><button class="secondary" id="backRegions">← 返回修改卡片</button><button class="primary" id="goExport">下一步：產生任務包 →</button></div>
       </section>
       <section class="panel" id="panel-export">
-        <div class="section-heading"><div><h1>輸出創作任務包</h1><p>精準模式一次準備總覽圖、原始梗圖、區域標註圖、使用到的高畫質素材與 Prompt；ZIP 僅供備份。</p></div></div>
+        <div class="section-heading"><div><h1>輸出創作任務包</h1><p>精準模式一次準備總覽圖、原始梗圖、區域標註圖、所有已上傳的高畫質素材與 Prompt；ZIP 僅供備份。</p></div></div>
         <div class="export-layout">
           <div class="card export-preview"><h2>標註圖預覽</h2><p class="muted">編號僅供 ChatGPT 理解，生成結果不應保留。</p><img id="exportAnnotatedPreview" class="export-image hidden" alt="標註圖預覽"><div id="exportEmpty" class="empty">尚未上傳梗圖</div><div class="row-between overview-heading"><h2>任務總覽圖</h2><span class="pill">一張圖帶走對應關係</span></div><img id="exportOverviewPreview" class="export-image hidden" alt="任務總覽圖預覽"><p class="muted" id="overviewHint">總覽圖用於識別，人物細節建議補充原始照片。</p><h2>個別素材：直接複製或下載</h2><p class="muted">每張素材提供複製按鈕；複製時不會在原始照片上加標籤。</p><div id="exportFiles" class="export-file-list"></div></div>
           <div class="export-controls">

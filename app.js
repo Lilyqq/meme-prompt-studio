@@ -217,11 +217,17 @@ async function prepareShare(){
  if(!state.memeImage){preparedShare=null;return}
  const cv=await overviewCanvas();const overview=await canvasBlob(cv);
  const annotated=await canvasBlob(annotatedCanvas());
- const usedIds=new Set(state.regions.filter(r=>['person','object'].includes(r.action)).map(r=>r.refId).filter(Boolean));
- const extras=state.refs.filter(r=>usedIds.has(r.id));
+ // Precision mode includes every uploaded reference, including those not assigned to a region.
+ const extras=[...state.refs];
  preparedShare={overview,annotated,original:state.meme.blob,extras};
 }
 function currentShareMode(){return document.querySelector('input[name="exportMode"]:checked')?.value||'precision'}
+function updateShareCount(){
+ const precise=currentShareMode()==='precision';
+ const names=precise?['任務總覽圖','原始梗圖','區域標註圖',...state.refs.map((r,i)=>`素材 ${String.fromCharCode(65+i)}（${r.name}）`)]:['任務總覽圖'];
+ $('#shareStatus').textContent=`預計分享 ${names.length} 張圖片＋Prompt：${names.join('、')}。實際接收數量請在分享目標 App 確認。`;
+}
+document.querySelectorAll('input[name="exportMode"]').forEach(el=>el.addEventListener('change',updateShareCount));
 async function createSharePayload(){
  if(!preparedShare)await prepareShare();
  if(!preparedShare)throw Error('請先上傳原始梗圖');
@@ -240,7 +246,7 @@ $('#exportShare').onclick=async()=>{
  const btn=$('#exportShare');btn.disabled=true;btn.textContent='正在準備分享…';
  try{
   const payload=await createSharePayload();
-  $('#shareStatus').textContent=`本次準備分享 ${payload.files.length} 張圖片＋Prompt。請在接收端確認附件數量與文字是否完整。`;
+  $('#shareStatus').textContent=`本次準備分享 ${payload.files.length} 張圖片＋Prompt：${payload.files.map(f=>f.name).join('、')}。請在接收端確認附件數量與文字是否完整。`;
   if(!navigator.share)throw Error('目前瀏覽器沒有提供原生分享功能');
   if(navigator.canShare&&!navigator.canShare({files:payload.files}))throw Error('此裝置不支援分享多張圖片');
   // Calls are made in the original button gesture wherever possible; Safari may still
@@ -252,8 +258,8 @@ $('#exportShare').onclick=async()=>{
 };
 async function refreshExport(){
  const img=$('#exportAnnotatedPreview'),files=$('#exportFiles'),overview=$('#exportOverviewPreview');files.replaceChildren();$('#exportPrompt').textContent=buildPrompt();
- if(!state.memeImage){img.classList.add('hidden');overview.classList.add('hidden');$('#exportEmpty').classList.remove('hidden');return}
- $('#exportEmpty').classList.add('hidden');img.src=annotatedCanvas().toDataURL('image/png');img.classList.remove('hidden');
+ if(!state.memeImage){img.classList.add('hidden');overview.classList.add('hidden');$('#exportEmpty').classList.remove('hidden');updateShareCount();return}
+ $('#exportEmpty').classList.add('hidden');img.src=annotatedCanvas().toDataURL('image/png');img.classList.remove('hidden');updateShareCount();
  $('#overviewHint').textContent=state.refs.length>4?'目前有超過 4 張參考圖，總覽圖會縮小素材；建議再附上重要人物的高畫質原圖。':'總覽圖方便辨認素材與位置；若重視人物相似度，可另外附上個別高畫質原圖。';
  try{const cv=await overviewCanvas();overview.src=cv.toDataURL('image/png');overview.classList.remove('hidden');await prepareShare()}catch(e){console.warn(e);overview.classList.add('hidden')}
  const entries=[{label:'原始梗圖',name:'01_original_meme.'+extFor(state.meme.blob),blob:state.meme.blob},{label:'區域標註圖',name:'02_annotated_meme.png',annotated:true},...state.refs.map((r,i)=>({label:`素材 ${String.fromCharCode(65+i)} · ${r.name}`,name:`reference_${String(i+1).padStart(2,'0')}.${extFor(r.blob)}`,blob:r.blob}))];
