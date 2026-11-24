@@ -56,3 +56,11 @@
 .mode-option input{accent-color:var(--accent);margin-top:3px}
 #exportShare{margin:3px 0 6px;padding:15px}
 @media(max-width:480px){.preserve-choices{grid-template-columns:1fr}}
+
+/* Phase 2.4 — source-specific character reenactment editor */
+.performance-group{min-width:0;border:1px solid #bacdc2;background:#f3f8f4;border-radius:13px;padding:15px;display:flex;flex-direction:column;gap:13px}
+.performance-group legend{font-size:14px;font-weight:750;color:#243b31;padding:0 7px}
+.performance-hint{margin:0;color:#53645b;font-size:13px;line-height:1.65}
+.performance-source{background:#fff;border:1px solid #dce6de;border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.performance-summary{background:#e2eee4;border-radius:9px;padding:10px 12px;color:#234032;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.performance-source .form-field label{font-size:13px;color:#234032}
