@@ -44,3 +44,15 @@
 .export-file-item .export-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
 .export-file-item .export-actions button{white-space:nowrap}
 @media(max-width:760px){.export-file-item{grid-template-columns:54px minmax(0,1fr)}.export-file-item .export-mini{width:54px;height:54px}.export-file-item .export-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.export-file-item .export-actions button{width:100%}#exportOverviewPreview{max-height:none}}
+
+/* Phase 2.2: explicit source/meme preservation and share mode */
+.preserve-group{min-width:0;border:1px solid var(--stroke);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:11px;background:#fafbf8}
+.preserve-group legend{font-size:14px;font-weight:750;color:#243b31;padding:0 5px}
+.preserve-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.preserve-option{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+.preserve-option input{accent-color:var(--accent);width:17px;height:17px;flex-shrink:0}
+.share-mode{display:grid;gap:10px;margin-top:12px;margin-bottom:12px}
+.mode-option{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--stroke);border-radius:10px;padding:12px;background:#f8faf7;font-size:13px;line-height:1.5;cursor:pointer}
+.mode-option input{accent-color:var(--accent);margin-top:3px}
+#exportShare{margin:3px 0 6px;padding:15px}
+@media(max-width:480px){.preserve-choices{grid-template-columns:1fr}}

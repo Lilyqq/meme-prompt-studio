@@ -27,7 +27,7 @@ function hit(p){if(!state.memeImage)return null;const ip=screenToImage(p.x,p.y);
 const activePointers=new Map();let pinch=null;
 canvas.addEventListener('pointerdown',e=>{if(!state.memeImage)return;canvas.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,pointerPos(e));if(activePointers.size===2){const p=[...activePointers.values()],mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);pinch={mid,dist,scale:state.scale,anchor:screenToImage(mid.x,mid.y)};state.gesture=null;return}const p=pointerPos(e),clicked=hit(p);if(clicked){state.selected=clicked.id;state.gesture={type:'move-region',start:p,initial:{...clicked.rect},id:clicked.id}}else if(state.mode==='pan'){state.gesture={type:'pan',start:p,ox:state.offsetX,oy:state.offsetY}}else{state.gesture={type:'draw',start:screenToImage(p.x,p.y),current:screenToImage(p.x,p.y)}}renderQuick();draw()});
 canvas.addEventListener('pointermove',e=>{if(!activePointers.has(e.pointerId))return;const p=pointerPos(e);activePointers.set(e.pointerId,p);if(activePointers.size>=2){const pts=[...activePointers.values()],mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(pinch){state.scale=clamp(pinch.scale*dist/Math.max(pinch.dist,1),state.baseScale*.3,state.baseScale*8);state.offsetX=mid.x-pinch.anchor.x*state.scale;state.offsetY=mid.y-pinch.anchor.y*state.scale;draw()}return}const g=state.gesture;if(!g)return;if(g.type==='draw')g.current=screenToImage(p.x,p.y);if(g.type==='pan'){state.offsetX=g.ox+p.x-g.start.x;state.offsetY=g.oy+p.y-g.start.y}if(g.type==='move-region'){const r=state.regions.find(x=>x.id===g.id);if(r){const dx=(p.x-g.start.x)/state.scale/state.memeImage.width,dy=(p.y-g.start.y)/state.scale/state.memeImage.height;r.rect.x=clamp(g.initial.x+dx,0,1-r.rect.w);r.rect.y=clamp(g.initial.y+dy,0,1-r.rect.h)}}draw()});
-function pointerEnd(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinch=null;if(activePointers.size)return;const g=state.gesture;state.gesture=null;if(!g)return;if(g.type==='draw'){const r=normRect(g.start,g.current);if(r&&r.w*state.memeImage.width>=12&&r.h*state.memeImage.height>=12){const id=uid();state.regions.push({id,rect:r,title:`區域 ${String(state.regions.length+1).padStart(2,'0')}`,action:'person',refId:'',description:'',preserve:''});state.selected=id;toast('已建立新框選，請到「修改卡片」設定內容')}}renderQuick();draw();renderCards();scheduleSave()}
+function pointerEnd(e){activePointers.delete(e.pointerId);if(activePointers.size<2)pinch=null;if(activePointers.size)return;const g=state.gesture;state.gesture=null;if(!g)return;if(g.type==='draw'){const r=normRect(g.start,g.current);if(r&&r.w*state.memeImage.width>=12&&r.h*state.memeImage.height>=12){const id=uid();state.regions.push({id,rect:r,title:`區域 ${String(state.regions.length+1).padStart(2,'0')}`,action:'person',refId:'',description:'',preserve:'',originalKeep:[],referenceKeep:[],originalNote:'',referenceNote:''});state.selected=id;toast('已建立新框選，請到「修改卡片」設定內容')}}renderQuick();draw();renderCards();scheduleSave()}
 canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);
 function zoom(f){if(!state.memeImage)return;const mid={x:view.clientWidth/2,y:view.clientHeight/2},anchor=screenToImage(mid.x,mid.y);state.scale=clamp(state.scale*f,state.baseScale*.3,state.baseScale*8);state.offsetX=mid.x-anchor.x*state.scale;state.offsetY=mid.y-anchor.y*state.scale;draw()}
 $('#zoomIn').onclick=()=>zoom(1.25);$('#zoomOut').onclick=()=>zoom(.8);$('#fitCanvas').onclick=fitCanvas;$('#drawMode').onclick=()=>mode('draw');$('#panMode').onclick=()=>mode('pan');function mode(m){state.mode=m;$('#drawMode').classList.toggle('selected',m==='draw');$('#panMode').classList.toggle('selected',m==='pan');$('#drawMode').setAttribute('aria-pressed',m==='draw');$('#panMode').setAttribute('aria-pressed',m==='pan');$('#canvasHint').textContent=m==='draw'?'拖曳空白處畫框，拖曳已有的框可以移動它。':'拖曳移動畫布，雙指縮放。點框可以選取。'}
@@ -110,8 +110,25 @@ function renderCards(){
     const sel=document.createElement('select');[['person','替換人物'],['object','修改物件'],['text','修改文字'],['remove','移除內容'],['custom','自訂修改'],['keep','保留不變']].forEach(([v,l])=>sel.add(new Option(l,v)));
     sel.value=r.action;sel.onchange=()=>{r.action=sel.value;renderCards();renderQuick();scheduleSave();document.getElementById('region-'+r.id)?.scrollIntoView({block:'nearest'})};card.append(makeField('修改類型',sel));
     if(['person','object'].includes(r.action)){const ref=document.createElement('select');ref.add(new Option('未指定參考素材',''));state.refs.forEach(x=>ref.add(new Option(x.name,x.id)));if(r.refId&&!state.refs.some(x=>x.id===r.refId))ref.add(new Option('原素材已移除',r.refId));ref.value=r.refId;ref.onchange=()=>{r.refId=ref.value;scheduleSave()};card.append(makeField('參考來源',ref))}
-    card.append(makeField(r.action==='text'?'替換後的文字':'修改描述',textarea(r.description,v=>r.description=v,r.action==='person'?'例如：保留眼鏡，表情更誇張':'描述這個區域要改成什麼')));
-    card.append(makeField('必須保留的特徵（選填）',textarea(r.preserve,v=>r.preserve=v,'例如：人物位置、原本的手勢、背景')));
+    card.append(makeField(r.action==='text'?'替換後的文字':'① 希望修改成什麼樣子？',textarea(r.description,v=>r.description=v,r.action==='person'?'例如：改成素材 A 的人物，露出得意的笑容':'描述替換後的表情、動作、服裝或物件變化')));
+    // Separate preservation rules by origin; migrate legacy single-field data to the source-image note.
+    const oldPreserve=(r.preserve||'').trim();
+    if(!Array.isArray(r.originalKeep))r.originalKeep=[];
+    if(!Array.isArray(r.referenceKeep))r.referenceKeep=[];
+    if(typeof r.originalNote!=='string')r.originalNote=oldPreserve;
+    if(typeof r.referenceNote!=='string')r.referenceNote='';
+    const group=(heading,prop,opts)=>{
+      const section=document.createElement('fieldset');section.className='preserve-group';
+      const legend=document.createElement('legend');legend.textContent=heading;section.append(legend);
+      const choices=document.createElement('div');choices.className='preserve-choices';
+      opts.forEach(option=>{const label=document.createElement('label');label.className='preserve-option';const cb=document.createElement('input');cb.type='checkbox';cb.checked=r[prop].includes(option);cb.onchange=()=>{r[prop]=cb.checked?[...new Set([...r[prop],option])]:r[prop].filter(x=>x!==option);scheduleSave()};label.append(cb,document.createTextNode(option));choices.append(label)});
+      section.append(choices);
+      const noteKey=prop==='originalKeep'?'originalNote':'referenceNote';
+      section.append(makeField('其他需要保留的細節（選填）',textarea(r[noteKey]||'',v=>r[noteKey]=v,prop==='originalKeep'?'例如：手持筆記本、人物站位、背景':'例如：左臉的痣、特殊眼鏡框')));
+      return section;
+    };
+    card.append(group('② 原始梗圖需要保留什麼？','originalKeep',['人物姿勢','手勢與動作','服裝','背景與構圖','原本表情']));
+    if(['person','object'].includes(r.action))card.append(group('③ 參考素材需要保留什麼？','referenceKeep',['臉型與五官','髮型','眼鏡或配件','膚色','其他辨識特徵']));
     const actions=document.createElement('div');actions.className='card-actions';const loc=document.createElement('button');loc.className='secondary';loc.textContent='在畫布中查看';loc.onclick=()=>{state.selected=r.id;switchTab('canvas');renderQuick();draw()};const del=document.createElement('button');del.className='danger';del.textContent='刪除此區域';del.onclick=()=>{state.regions=state.regions.filter(x=>x.id!==r.id);if(state.selected===r.id)state.selected=state.regions[0]?.id||null;renderCards();renderQuick();draw();scheduleSave()};actions.append(loc,del);card.append(actions);box.append(card);
   });
   updateRegionSelection();
@@ -129,7 +146,16 @@ function buildPrompt(){
  state.refs.forEach((r,i)=>lines.push(`素材 ${String.fromCharCode(65+i)}：總覽圖中標記「${String.fromCharCode(65+i)}」的 ${r.name}。若另外附上相同素材的高解析度原圖，請用於辨識外貌與細節。`));
  lines.push('','【區域修改指令】');
  if(!state.regions.length)lines.push('尚未建立區域標註。請依照整體風格設定處理原圖。');
- state.regions.forEach((r,i)=>{const refIndex=state.refs.findIndex(x=>x.id===r.refId),ref=refIndex>=0?`；參考來源：總覽圖素材 ${String.fromCharCode(65+refIndex)}（${state.refs[refIndex].name}）`:r.refId?'；注意：指定的參考素材已被刪除':'',desc=r.description?.trim()||'未提供其他描述';lines.push(`${String(i+1).padStart(2,'0')}｜${r.title||'未命名區域'}：${actionText(r.action)}${ref}；具體要求：${desc}${r.preserve?.trim()?`；必須保留：${r.preserve.trim()}`:''}。`)});
+ state.regions.forEach((r,i)=>{
+  const refIndex=state.refs.findIndex(x=>x.id===r.refId),ref=refIndex>=0?`；參考來源：總覽圖素材 ${String.fromCharCode(65+refIndex)}（${state.refs[refIndex].name}）`:r.refId?'；注意：指定的參考素材已被刪除':'';
+  const desc=r.description?.trim()||'未提供其他描述';
+  const orig=[...(r.originalKeep||[]),r.originalNote?.trim()||(r.preserve?.trim()||'')].filter(Boolean);
+  const source=[...(r.referenceKeep||[]),r.referenceNote?.trim()||''].filter(Boolean);
+  lines.push(`${String(i+1).padStart(2,'0')}｜${r.title||'未命名區域'}：${actionText(r.action)}${ref}。`);
+  lines.push(`  修改後效果：${desc}。`);
+  if(orig.length)lines.push(`  原始梗圖需保留：${orig.join('、')}。`);
+  if(source.length&&['person','object'].includes(r.action))lines.push(`  參考素材需保留：${source.join('、')}。`);
+ });
  lines.push('','【全域風格】',`畫風：${STYLE_LABELS[s.globalStyle]||STYLE_LABELS.original}。`,`人物相似度：${s.resemblance}/5（${s.resemblance>=4?'高度保留參考人物臉型、五官與髮型辨識特徵':s.resemblance<=2?'允許更多風格化處理':'兼顧參考人物辨識度與畫風'}）。`,`搞笑誇張度：${s.humor}/5（${s.humor>=4?'可放大表情與動作喜劇效果':s.humor<=2?'保持自然克制':'適度誇張'}）。`,`構圖保留度：${s.composition}/5（${s.composition>=4?'盡量維持原圖人物相對位置、鏡頭角度及重要物品':s.composition<=2?'允許為了創作調整原構圖':'保留主要畫面配置'}）。`);
  if(s.globalNote?.trim())lines.push(`額外全圖要求：${s.globalNote.trim()}`);
  lines.push('','【最後輸出】','優先依照標註區域調整內容；未標註部分盡可能保留原圖的重要特徵。','不要在最終圖片中加入任何區域矩形、編號、輔助標示或無要求的額外文字。','直接生成圖片，不用先回覆長篇分析。');return lines.join('\n');
@@ -184,12 +210,46 @@ async function copyImageBlob(blob,label){
  const im=await fileToImage(blob),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);
  const png=await canvasBlob(cv);await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast(`已複製${label}`);
 }
+// Web Share API is an optional convenience, not an automatic ChatGPT integration.
+// File labels are embedded in the overview because recipient apps may rename attachments.
+let preparedShare=null;
+async function prepareShare(){
+ if(!state.memeImage){preparedShare=null;return}
+ const cv=await overviewCanvas();const overview=await canvasBlob(cv);
+ const usedIds=new Set(state.regions.filter(r=>['person','object'].includes(r.action)).map(r=>r.refId).filter(Boolean));
+ const extras=state.refs.filter(r=>usedIds.has(r.id));
+ preparedShare={overview,extras};
+}
+function currentShareMode(){return document.querySelector('input[name="exportMode"]:checked')?.value||'precision'}
+async function createSharePayload(){
+ if(!preparedShare)await prepareShare();
+ if(!preparedShare)throw Error('請先上傳原始梗圖');
+ const files=[new File([preparedShare.overview],'Meme-Task-Overview.png',{type:'image/png'})];
+ if(currentShareMode()==='precision')for(const r of preparedShare.extras){
+  const index=state.refs.indexOf(r),letter=String.fromCharCode(65+index);
+  files.push(new File([r.blob],`reference_${letter}.${extFor(r.blob)}`,{type:r.blob.type}));
+ }
+ return {files,text:buildPrompt(),title:'Meme Prompt Studio 創作任務'};
+}
+$('#exportShare').onclick=async()=>{
+ const btn=$('#exportShare');btn.disabled=true;btn.textContent='正在準備分享…';
+ try{
+  const payload=await createSharePayload();
+  if(!navigator.share)throw Error('目前瀏覽器沒有提供原生分享功能');
+  if(navigator.canShare&&!navigator.canShare({files:payload.files}))throw Error('此裝置不支援分享多張圖片');
+  // Calls are made in the original button gesture wherever possible; Safari may still
+  // reject after asynchronous preparation, so the manual backup always remains available.
+  await navigator.share(payload);
+  toast('已開啟系統分享；請確認接收 App 是否包含全部附件與 Prompt');
+ }catch(err){if(err.name==='AbortError')toast('已取消分享');else toast(`分享未完成：${err.message}；可改用複製／下載`)}
+ finally{btn.disabled=false;btn.textContent='↗ 分享創作任務到其他 App'}
+};
 async function refreshExport(){
  const img=$('#exportAnnotatedPreview'),files=$('#exportFiles'),overview=$('#exportOverviewPreview');files.replaceChildren();$('#exportPrompt').textContent=buildPrompt();
  if(!state.memeImage){img.classList.add('hidden');overview.classList.add('hidden');$('#exportEmpty').classList.remove('hidden');return}
  $('#exportEmpty').classList.add('hidden');img.src=annotatedCanvas().toDataURL('image/png');img.classList.remove('hidden');
  $('#overviewHint').textContent=state.refs.length>4?'目前有超過 4 張參考圖，總覽圖會縮小素材；建議再附上重要人物的高畫質原圖。':'總覽圖方便辨認素材與位置；若重視人物相似度，可另外附上個別高畫質原圖。';
- try{const cv=await overviewCanvas();overview.src=cv.toDataURL('image/png');overview.classList.remove('hidden')}catch(e){console.warn(e);overview.classList.add('hidden')}
+ try{const cv=await overviewCanvas();overview.src=cv.toDataURL('image/png');overview.classList.remove('hidden');await prepareShare()}catch(e){console.warn(e);overview.classList.add('hidden')}
  const entries=[{label:'原始梗圖',name:'01_original_meme.'+extFor(state.meme.blob),blob:state.meme.blob},{label:'區域標註圖',name:'02_annotated_meme.png',annotated:true},...state.refs.map((r,i)=>({label:`素材 ${String.fromCharCode(65+i)} · ${r.name}`,name:`reference_${String(i+1).padStart(2,'0')}.${extFor(r.blob)}`,blob:r.blob}))];
  for(const item of entries){
   const d=document.createElement('div');d.className='export-file-item';
@@ -214,13 +274,13 @@ $('#exportOpenChatGPT').onclick=()=>window.open('https://chatgpt.com/','_blank',
 const crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(buf){let c=0xffffffff;for(const b of buf)c=crcTable[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}
 function zipArchive(entries){const enc=new TextEncoder(),parts=[],central=[];let offset=0;for(const e of entries){const name=enc.encode(e.name),data=e.data,crc=crc32(data),lh=new Uint8Array(30+name.length),v=new DataView(lh.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);lh.set(name,30);parts.push(lh,data);const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);central.push(ch);offset+=lh.length+data.length}const centralSize=central.reduce((s,x)=>s+x.length,0);const tail=new Uint8Array(22),dv=new DataView(tail.buffer);dv.setUint32(0,0x06054b50,true);dv.setUint16(8,entries.length,true);dv.setUint16(10,entries.length,true);dv.setUint32(12,centralSize,true);dv.setUint32(16,offset,true);return new Blob([...parts,...central,tail],{type:'application/zip'})}
-$('#exportZip').onclick=async e=>{if(!state.memeImage){toast('請先上傳原始梗圖');return}const btn=e.currentTarget;btn.disabled=true;btn.textContent='正在準備 ZIP…';try{const entries=[];for(const item of itemsForExport())entries.push({name:item.name,data:new Uint8Array(await item.blob.arrayBuffer())});entries.push({name:'02_annotated_meme.png',data:new Uint8Array(await(await canvasBlob(annotatedCanvas())).arrayBuffer())});entries.push({name:'03_creation_overview.png',data:new Uint8Array(await(await canvasBlob(await overviewCanvas())).arrayBuffer())});const enc=new TextEncoder();entries.push({name:'prompt.txt',data:enc.encode(buildPrompt())});entries.push({name:'project.json',data:enc.encode(JSON.stringify({version:2,meme:state.meme?.name,refs:state.refs.map((r,i)=>({id:r.id,name:r.name,filename:`references/reference_${String(i+1).padStart(2,'0')}_${safeName(r.name)}.${extFor(r.blob)}`})),regions:state.regions,style:state.style},null,2))});downloadBlob(zipArchive(entries),'Meme-Studio-Task.zip');toast('已下載任務包 ZIP')}catch(err){console.error(err);toast('匯出失敗：'+err.message)}finally{btn.disabled=false;btn.textContent='下載完整 ZIP'}};
+$('#exportZip').onclick=async e=>{if(!state.memeImage){toast('請先上傳原始梗圖');return}const btn=e.currentTarget;btn.disabled=true;btn.textContent='正在準備 ZIP…';try{const entries=[];for(const item of itemsForExport())entries.push({name:item.name,data:new Uint8Array(await item.blob.arrayBuffer())});entries.push({name:'02_annotated_meme.png',data:new Uint8Array(await(await canvasBlob(annotatedCanvas())).arrayBuffer())});entries.push({name:'03_creation_overview.png',data:new Uint8Array(await(await canvasBlob(await overviewCanvas())).arrayBuffer())});const enc=new TextEncoder();entries.push({name:'prompt.txt',data:enc.encode(buildPrompt())});entries.push({name:'project.json',data:enc.encode(JSON.stringify({version:3,meme:state.meme?.name,refs:state.refs.map((r,i)=>({id:r.id,name:r.name,filename:`references/reference_${String(i+1).padStart(2,'0')}_${safeName(r.name)}.${extFor(r.blob)}`})),regions:state.regions,style:state.style},null,2))});downloadBlob(zipArchive(entries),'Meme-Studio-Task.zip');toast('已下載任務包 ZIP')}catch(err){console.error(err);toast('匯出失敗：'+err.message)}finally{btn.disabled=false;btn.textContent='下載完整 ZIP'}};
 
 function initDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('meme-prompt-studio-phase1',1);req.onupgradeneeded=()=>req.result.createObjectStore('draft');req.onsuccess=()=>{db=req.result;resolve()};req.onerror=()=>reject(req.error)})}
 function readDb(){return new Promise((resolve,reject)=>{const req=db.transaction('draft').objectStore('draft').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function writeDb(data){return new Promise((resolve,reject)=>{const req=db.transaction('draft','readwrite').objectStore('draft').put(data,'current');req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error)})}
 function clearDb(){return new Promise((resolve,reject)=>{const req=db.transaction('draft','readwrite').objectStore('draft').delete('current');req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error)})}
-function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{if(!db)return;try{await writeDb({meme:state.meme,refs:state.refs,regions:state.regions,style:state.style})}catch(e){console.warn(e);toast('草稿儲存失敗：可能是瀏覽器空間不足')}},450)}
+function scheduleSave(){preparedShare=null;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{if(!db)return;try{await writeDb({meme:state.meme,refs:state.refs,regions:state.regions,style:state.style})}catch(e){console.warn(e);toast('草稿儲存失敗：可能是瀏覽器空間不足')}},450)}
 async function restore(){if(!db)return;let data;try{data=await readDb()}catch{return}if(!data)return;state.refs=data.refs||[];state.regions=data.regions||[];state.style={...state.style,...(data.style||{})};syncStyleFields();state.meme=data.meme||null;if(state.meme){try{state.memeImage=await fileToImage(state.meme.blob);$('#memeName').textContent=state.meme.name;previewBlob($('#memePreview'),state.meme.blob)}catch{state.meme=null;state.memeImage=null;state.regions=[]}}renderRefs();renderQuick();renderCards()}
 $('#resetBtn').onclick=async()=>{if(!confirm('確定清空所有照片、框選區域及草稿？這個操作無法復原。'))return;clearTimeout(saveTimer);try{if(db)await clearDb()}catch{}location.reload()};
 window.addEventListener('resize',()=>{resizeCanvas();draw()});

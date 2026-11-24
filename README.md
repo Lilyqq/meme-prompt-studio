@@ -1,4 +1,3 @@
-
 ---
 title: Meme Prompt Studio
 emoji: 🎨
@@ -9,24 +8,10 @@ app_file: index.html
 pinned: false
 ---
 
-# Meme Prompt Studio
+# Meme Prompt Studio Phase 2.2
 
-A mobile-friendly visual meme prompt builder.
+Static HTML / CSS / JS browser app. Upload one base meme, select regions, attach up to 10 references, set global style, generate an annotated overview and prompt, copy individual images, and export ZIP.
 
-# Meme Prompt Studio Phase 2.1
+**Phase 2.2** changes: preservation instructions are explicitly separated into original-meme and reference-source properties, including multiple checkboxes and optional notes. Existing drafts with the older `preserve` value are migrated into the original-meme note without discarding content. Export includes a precision/quick share mode using the Web Share API: quick = overview image + prompt; precision = overview image + only references used by selected region cards + prompt. No API calls or server image uploads. The receiving app may drop files, prompt text, or not open a particular ChatGPT Project; this cannot be guaranteed. Each image also retains independent copy/download actions, and ZIP backup remains available.
 
-Static HTML/CSS/JS. Launch with VS Code Live Server (localhost) or host over HTTPS for clipboard support.
-
-## New in Phase 2.1
-- Labeled creation overview image combining meme, annotated region image and reference cards.
-- One-click copy overview image as PNG (supported secure-context browsers).
-- One-click copy original meme, annotated image and each reference image individually.
-- Download backup buttons for every original asset; no labels are drawn onto individual reference copies.
-- Prompts use visible A/B/C labels rather than assuming ChatGPT receives original filenames.
-- Full ZIP backup also contains overview image.
-
-## Limitations
-- On mobile, image clipboard support varies; use download as fallback.
-- One image copy replaces previous clipboard content.
-- For facial fidelity, attach full-resolution original photos in addition to overview.
-- ChatGPT project uploads are manual; no API or server.
+Run locally with VS Code Live Server, or upload all four files to a Hugging Face Static Space. For mobile sharing, use a secure HTTPS origin. Share functionality must be tested on the device/browser and recipient app.

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f4f0">
-  <title>Meme Prompt Studio — Phase 2.1</title>
+  <title>Meme Prompt Studio — Phase 2.2</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.1 · 素材複製與任務總覽</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
+    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.2 · 精準模式與區域保留設定</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
     <nav class="tabs" aria-label="主要功能"><button class="tab active" data-tab="assets">① 素材</button><button class="tab" data-tab="canvas">② 框選</button><button class="tab" data-tab="regions">③ 修改卡片</button><button class="tab" data-tab="style">④ 全域風格</button><button class="tab" data-tab="export">⑤ 輸出</button></nav>
     <main>
       <section class="panel active" id="panel-assets">
@@ -55,13 +55,13 @@
         <div class="footer-action"><button class="secondary" id="backRegions">← 返回修改卡片</button><button class="primary" id="goExport">下一步：產生任務包 →</button></div>
       </section>
       <section class="panel" id="panel-export">
-        <div class="section-heading"><div><h1>輸出創作任務包</h1><p>可複製一張任務總覽圖快速使用，也能單獨複製高畫質素材；ZIP 僅供備份。</p></div></div>
+        <div class="section-heading"><div><h1>輸出創作任務包</h1><p>精準模式可分享總覽圖與高畫質原始素材，並保留逐張複製；ZIP 僅供備份。</p></div></div>
         <div class="export-layout">
           <div class="card export-preview"><h2>標註圖預覽</h2><p class="muted">編號僅供 ChatGPT 理解，生成結果不應保留。</p><img id="exportAnnotatedPreview" class="export-image hidden" alt="標註圖預覽"><div id="exportEmpty" class="empty">尚未上傳梗圖</div><div class="row-between overview-heading"><h2>任務總覽圖</h2><span class="pill">一張圖帶走對應關係</span></div><img id="exportOverviewPreview" class="export-image hidden" alt="任務總覽圖預覽"><p class="muted" id="overviewHint">總覽圖用於識別，人物細節建議補充原始照片。</p><h2>個別素材：直接複製或下載</h2><p class="muted">每張素材提供複製按鈕；複製時不會在原始照片上加標籤。</p><div id="exportFiles" class="export-file-list"></div></div>
           <div class="export-controls">
             <div class="card"><div class="row-between"><h2>快速使用（推薦）</h2><span class="pill">不需 ZIP</span></div><p class="muted">① 複製任務總覽圖 → ② 複製 Prompt → ③ 在 ChatGPT 貼上。若臉不夠清晰，再附高畫質個別素材。</p>
-              <div class="export-buttons"><button class="primary" id="exportCopyPrompt">複製完整 Prompt</button><button class="secondary" id="exportCopyOverview">複製任務總覽圖</button><button class="secondary" id="exportCopyImage">複製標註圖</button><button class="secondary" id="exportSaveImages">下載任務總覽圖</button><button class="ghost" id="exportOpenChatGPT">開啟 ChatGPT ↗</button></div>
-              <p class="muted compact-text">每次複製圖片一般只能貼上一張；部分手機瀏覽器不支援圖片剪貼簿，請使用個別「下載」備案。開啟 ChatGPT 不會自動附上圖片或指令。</p>
+              <div class="share-mode"><label class="mode-option"><input type="radio" name="exportMode" value="precision" checked> 精準模式（總覽圖＋使用到的高畫質素材＋Prompt）</label><label class="mode-option"><input type="radio" name="exportMode" value="quick"> 快速模式（總覽圖＋Prompt）</label></div><button class="primary full" id="exportShare">↗ 分享創作任務到其他 App</button><p class="muted compact-text" id="shareStatus">可使用手機系統分享選單；ChatGPT 是否接收多張圖片與文字，取決於 App 的支援情況。</p><div class="export-buttons"><button class="primary" id="exportCopyPrompt">複製完整 Prompt</button><button class="secondary" id="exportCopyOverview">複製任務總覽圖</button><button class="secondary" id="exportCopyImage">複製標註圖</button><button class="secondary" id="exportSaveImages">下載任務總覽圖</button><button class="ghost" id="exportOpenChatGPT">開啟 ChatGPT ↗</button></div>
+              <p class="muted compact-text">部分手機瀏覽器不支援圖片剪貼簿或多檔分享；失敗時請複製 Prompt，再從 ChatGPT 附件選單一次選取多張已儲存圖片。開啟 ChatGPT 不會自動附上圖片或指令。</p>
             </div>
             <div class="card"><div class="row-between"><h2>完整指令預覽</h2><button class="ghost small" id="exportRefresh">更新預覽</button></div><pre id="exportPrompt"></pre></div>
             <details class="card backup-details"><summary>進階：下載完整 ZIP 備份</summary><p class="muted">包括原始梗圖、標註圖、所有參考照片、prompt.txt 與 project.json。不是日常上傳給 ChatGPT 的檔案。</p><button class="secondary full" id="exportZip">下載完整 ZIP</button></details>
