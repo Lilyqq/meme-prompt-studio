@@ -142,7 +142,7 @@ for(const id of ['globalStyle','resemblance','humor','composition','globalNote']
 $('#backRegions').onclick=()=>switchTab('regions');$('#goExport').onclick=()=>switchTab('export');
 function buildPrompt(){
  const s=state.style;
- const lines=['請以我附上的圖片重新創作一張梗圖，並直接生成圖片。這是趣味創作，不是現實事件紀錄。','','【附件對應】','任務總覽圖：左側是原始梗圖與編號標註圖，右側是有清楚標籤的參考素材。請直接依照圖片上的標籤判斷，不要依賴附件檔名。','原始梗圖：總覽圖中的「原始梗圖」區，供動作、構圖與氛圍參考。','區域標註圖：總覽圖中的「區域標註圖」區；框線與編號只供定位，不得出現在成品中。'];
+ const lines=['請以我附上的圖片重新創作一張梗圖，並直接生成圖片。這是趣味創作，不是現實事件紀錄。','','【附件對應】','任務總覽圖：左側是原始梗圖與編號標註圖，右側是有清楚標籤的參考素材。請直接依照圖片上的標籤判斷，不要依賴附件檔名。','原始梗圖：總覽圖中的「原始梗圖」區；若另外附有獨立原始梗圖，優先參考該圖的構圖、姿勢、場景細節。','區域標註圖：總覽圖中的「區域標註圖」區；若另外附有獨立區域標註圖，依其中的 01、02 等框線確認要修改的位置；框線與編號只供定位，不得出現在成品中。'];
  state.refs.forEach((r,i)=>lines.push(`素材 ${String.fromCharCode(65+i)}：總覽圖中標記「${String.fromCharCode(65+i)}」的 ${r.name}。若另外附上相同素材的高解析度原圖，請用於辨識外貌與細節。`));
  lines.push('','【區域修改指令】');
  if(!state.regions.length)lines.push('尚未建立區域標註。請依照整體風格設定處理原圖。');
@@ -216,18 +216,23 @@ let preparedShare=null;
 async function prepareShare(){
  if(!state.memeImage){preparedShare=null;return}
  const cv=await overviewCanvas();const overview=await canvasBlob(cv);
+ const annotated=await canvasBlob(annotatedCanvas());
  const usedIds=new Set(state.regions.filter(r=>['person','object'].includes(r.action)).map(r=>r.refId).filter(Boolean));
  const extras=state.refs.filter(r=>usedIds.has(r.id));
- preparedShare={overview,extras};
+ preparedShare={overview,annotated,original:state.meme.blob,extras};
 }
 function currentShareMode(){return document.querySelector('input[name="exportMode"]:checked')?.value||'precision'}
 async function createSharePayload(){
  if(!preparedShare)await prepareShare();
  if(!preparedShare)throw Error('請先上傳原始梗圖');
  const files=[new File([preparedShare.overview],'Meme-Task-Overview.png',{type:'image/png'})];
- if(currentShareMode()==='precision')for(const r of preparedShare.extras){
-  const index=state.refs.indexOf(r),letter=String.fromCharCode(65+index);
-  files.push(new File([r.blob],`reference_${letter}.${extFor(r.blob)}`,{type:r.blob.type}));
+ if(currentShareMode()==='precision'){
+  files.push(new File([preparedShare.original],`01_original_meme.${extFor(preparedShare.original)}`,{type:preparedShare.original.type||'image/png'}));
+  files.push(new File([preparedShare.annotated],'02_annotated_meme.png',{type:'image/png'}));
+  for(const r of preparedShare.extras){
+   const index=state.refs.indexOf(r),letter=String.fromCharCode(65+index);
+   files.push(new File([r.blob],`reference_${letter}.${extFor(r.blob)}`,{type:r.blob.type||'image/png'}));
+  }
  }
  return {files,text:buildPrompt(),title:'Meme Prompt Studio 創作任務'};
 }
@@ -235,6 +240,7 @@ $('#exportShare').onclick=async()=>{
  const btn=$('#exportShare');btn.disabled=true;btn.textContent='正在準備分享…';
  try{
   const payload=await createSharePayload();
+  $('#shareStatus').textContent=`本次準備分享 ${payload.files.length} 張圖片＋Prompt。請在接收端確認附件數量與文字是否完整。`;
   if(!navigator.share)throw Error('目前瀏覽器沒有提供原生分享功能');
   if(navigator.canShare&&!navigator.canShare({files:payload.files}))throw Error('此裝置不支援分享多張圖片');
   // Calls are made in the original button gesture wherever possible; Safari may still
