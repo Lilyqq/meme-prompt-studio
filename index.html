@@ -4,15 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f4f0">
-  <title>Meme Prompt Studio — Phase 2.4</title>
+  <title>Meme Prompt Studio — Phase 2.5</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.4 · 角色重演與精準分享</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
-    <nav class="tabs" aria-label="主要功能"><button class="tab active" data-tab="assets">① 素材</button><button class="tab" data-tab="canvas">② 框選</button><button class="tab" data-tab="regions">③ 修改卡片</button><button class="tab" data-tab="style">④ 全域風格</button><button class="tab" data-tab="export">⑤ 輸出</button></nav>
+    <header class="topbar"><div class="brand"><span class="brand-icon">✦</span><div><strong>Meme Prompt Studio</strong><small>Phase 2.5 · 極速與精準雙模式</small></div></div><button id="resetBtn" class="ghost small">清空草稿</button></header>
+    <nav class="tabs" aria-label="主要功能"><button class="tab active" data-tab="quick">⚡ 極速</button><button class="tab" data-tab="assets">① 素材</button><button class="tab" data-tab="canvas">② 框選</button><button class="tab" data-tab="regions">③ 修改卡片</button><button class="tab" data-tab="style">④ 全域風格</button><button class="tab" data-tab="export">⑤ 輸出</button></nav>
     <main>
-      <section class="panel active" id="panel-assets">
+      <section class="panel active" id="panel-quick">
+        <div class="quick-hero"><span class="quick-chip">⚡ 極速模式 · 只需兩張照片</span><h1>朋友來演這張梗圖</h1><p>上傳梗圖和人物照，以人物外貌自然重演原梗圖的神情、動作和互動。免框選、免逐項設定。</p></div>
+        <div class="quick-grid">
+          <div class="card quick-upload"><div class="row-between"><h2>① 原始梗圖</h2><span class="pill">必要</span></div><button type="button" class="quick-target" id="quickPickMeme"><span class="target-symbol">▧</span><strong id="quickMemeLabel">選擇梗圖</strong><small>保留原圖構圖、神情與笑點</small></button><img class="quick-image hidden" id="quickMemePreview" alt="原始梗圖預覽"></div>
+          <div class="card quick-upload"><div class="row-between"><h2>② 參考人物</h2><span class="pill">必要</span></div><button type="button" class="quick-target" id="quickPickRef"><span class="target-symbol">＋</span><strong id="quickRefLabel">選擇人物照片</strong><small>保留人物的臉型、五官與髮型</small></button><img class="quick-image hidden" id="quickRefPreview" alt="參考人物預覽"><label class="form-field hidden" id="quickRefChooseWrap"><span>這次要使用哪一位人物？</span><select id="quickRefChoose"></select></label></div>
+        </div>
+        <div class="card quick-settings"><div class="row-between"><h2>③ 演出方式</h2><span class="pill">預設已設定好</span></div><div class="quick-style-options"><label><input name="quickStyle" type="radio" value="faithful" checked> 忠實重演 <small>保持原梗圖表情與動作</small></label><label><input name="quickStyle" type="radio" value="funny"> 搞笑加強 <small>保留情境，表演稍誇張</small></label><label><input name="quickStyle" type="radio" value="line"> 黑白線條 <small>適合手繪／聯絡簿</small></label></div><details class="quick-more"><summary>補充要求（選填）</summary><textarea id="quickNote" rows="2" placeholder="例如：保留眼鏡、背景不要更動"></textarea></details></div>
+        <div class="card quick-result"><div class="row-between"><h2>④ 分享到 ChatGPT</h2><span class="pill">不需 API</span></div><p class="muted">一次準備原始梗圖、單張高畫質人物照與角色重演 Prompt；在分享選單中選擇 ChatGPT，並確認附件與文字是否完整。</p><button type="button" class="primary full quick-share" id="quickShare">↗ 一鍵分享創作任務</button><p class="muted compact-text" id="quickStatus" aria-live="polite">請先選擇梗圖和人物照片。</p><div class="quick-fallback"><button type="button" class="secondary" id="quickCopyPrompt">複製 Prompt</button><button type="button" class="ghost" id="quickAdvanced">多人／指定區域 → 精準編輯</button></div><details><summary>預覽生成指令</summary><pre id="quickPromptPreview"></pre></details></div>
+      </section>
+      <section class="panel" id="panel-assets">
         <div class="section-heading"><div><h1>素材庫</h1><p>先放入梗圖，再加入想置換的人物或物件參考照。</p></div></div>
         <div class="asset-grid">
           <div class="card upload-card"><div class="row-between"><h2>原始梗圖</h2><span class="pill">必要</span></div><label class="file-target" for="memeInput"><span class="target-symbol">▧</span><strong id="memeName">點擊上傳梗圖</strong><small>JPG / PNG / WebP，建議 10 MB 以下</small></label><input id="memeInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><img id="memePreview" class="asset-preview hidden" alt="梗圖預覽"><div class="muted tip">更換原圖時將清除原有框選，避免位置錯誤。</div></div>

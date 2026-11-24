@@ -3,18 +3,19 @@ const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(
 const state={meme:null,memeImage:null,refs:[],regions:[],selected:null,mode:'draw',scale:1,offsetX:0,offsetY:0,baseScale:1,gesture:null,style:{globalStyle:'original',resemblance:5,humor:3,composition:5,globalNote:''}};
 let db=null,saveTimer=null,toastTimer=null;let canvas=$('#editorCanvas'),ctx=canvas.getContext('2d'),view=$('#canvasViewport');
 const MAX_BYTES=15*1024*1024,MAX_REFS=10;
+let quickRefId=null,quickMemeBlob=null,quickReferenceBlob=null;
 function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function uid(){return crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`}
 function nameFor(i){return `人物／素材 ${String.fromCharCode(65+i)}`}
 function validFile(f){if(!f||!['image/png','image/jpeg','image/webp'].includes(f.type)){toast('只接受 JPG / PNG / WebP');return false}if(f.size>MAX_BYTES){toast('圖片不能超過 15 MB');return false}return true}
 function fileToImage(blob){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('無法讀取圖片'))};im.src=url})}
 function previewBlob(img,blob){if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);const url=URL.createObjectURL(blob);img.src=url;img.dataset.url=url;img.classList.remove('hidden')}
-function switchTab(tab){$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));$$('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${tab}`));if(tab==='canvas')requestAnimationFrame(()=>{resizeCanvas();draw()});if(tab==='export')requestAnimationFrame(refreshExport);if(tab==='style')syncStyleFields();if(tab==='regions'){if(!state.selected&&state.regions.length)state.selected=state.regions[0].id;renderCards();requestAnimationFrame(drawRegionPreview)}scrollTo({top:0,behavior:'smooth'})}
+function switchTab(tab){$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));$$('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${tab}`));if(tab==='canvas')requestAnimationFrame(()=>{resizeCanvas();draw()});if(tab==='export')requestAnimationFrame(refreshExport);if(tab==='style')syncStyleFields();if(tab==='quick')requestAnimationFrame(updateQuickUI);if(tab==='regions'){if(!state.selected&&state.regions.length)state.selected=state.regions[0].id;renderCards();requestAnimationFrame(drawRegionPreview)}scrollTo({top:0,behavior:'smooth'})}
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('#goCanvas').onclick=()=>{if(!state.meme){toast('請先上傳原始梗圖');return}switchTab('canvas')};$('#goRegions').onclick=()=>switchTab('regions');$('#backCanvas').onclick=()=>switchTab('canvas');
-$('#memeInput').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!validFile(f))return;try{const im=await fileToImage(f);state.meme={name:f.name,blob:f};state.memeImage=im;state.regions=[];state.selected=null;$('#memeName').textContent=f.name;previewBlob($('#memePreview'),f);fitCanvas();renderQuick();renderCards();scheduleSave();toast('原始梗圖已載入')}catch(err){toast(err.message)}});
-$('#referenceInput').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';let added=0;for(const f of fs){if(state.refs.length>=MAX_REFS){toast('參考素材最多 10 張');break}if(validFile(f)){try{await fileToImage(f);state.refs.push({id:uid(),name:nameFor(state.refs.length),blob:f,filename:f.name});added++}catch{toast('有圖片無法讀取')}}}renderRefs();scheduleSave();if(added)toast(`已新增 ${added} 張素材`)});
-function renderRefs(){const box=$('#references');box.replaceChildren();$('#referenceCount').textContent=`${state.refs.length} 張`;if(!state.refs.length){box.innerHTML='<p class="empty">還沒有參考素材</p>';return}state.refs.forEach((ref,i)=>{const d=document.createElement('div');d.className='reference';const img=document.createElement('img');img.alt=ref.name;previewBlob(img,ref.blob);const input=document.createElement('input');input.value=ref.name;input.maxLength=35;input.setAttribute('aria-label','素材名稱');input.oninput=()=>{ref.name=input.value;renderCards();scheduleSave()};const del=document.createElement('button');del.textContent='移除素材';del.onclick=()=>{if(!confirm(`移除「${ref.name}」？相關區域參考會保留原 ID 但顯示已刪除。`))return;state.refs.splice(i,1);renderRefs();renderCards();scheduleSave()};d.append(img,input,del);box.append(d)})}
+$('#memeInput').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!validFile(f))return;try{const im=await fileToImage(f);state.meme={name:f.name,blob:f};state.memeImage=im;state.regions=[];state.selected=null;$('#memeName').textContent=f.name;previewBlob($('#memePreview'),f);fitCanvas();renderQuick();renderCards();updateQuickUI();scheduleSave();toast('原始梗圖已載入')}catch(err){toast(err.message)}});
+$('#referenceInput').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';let added=0;for(const f of fs){if(state.refs.length>=MAX_REFS){toast('參考素材最多 10 張');break}if(validFile(f)){try{await fileToImage(f);state.refs.push({id:uid(),name:nameFor(state.refs.length),blob:f,filename:f.name});added++}catch{toast('有圖片無法讀取')}}}renderRefs();updateQuickUI();scheduleSave();if(added)toast(`已新增 ${added} 張素材`)});
+function renderRefs(){const box=$('#references');box.replaceChildren();$('#referenceCount').textContent=`${state.refs.length} 張`;if(!state.refs.length){box.innerHTML='<p class="empty">還沒有參考素材</p>';return}state.refs.forEach((ref,i)=>{const d=document.createElement('div');d.className='reference';const img=document.createElement('img');img.alt=ref.name;previewBlob(img,ref.blob);const input=document.createElement('input');input.value=ref.name;input.maxLength=35;input.setAttribute('aria-label','素材名稱');input.oninput=()=>{ref.name=input.value;renderCards();scheduleSave()};const del=document.createElement('button');del.textContent='移除素材';del.onclick=()=>{if(!confirm(`移除「${ref.name}」？相關區域參考會保留原 ID 但顯示已刪除。`))return;state.refs.splice(i,1);renderRefs();renderCards();scheduleSave()};d.append(img,input,del);box.append(d)});updateQuickUI()}
 function resizeCanvas(){if(!view.clientWidth)return;const w=view.clientWidth,h=view.clientHeight,dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);if(state.memeImage&&!state._fitDone)fitCanvas()}
 function fitCanvas(){if(!state.memeImage||!view.clientWidth)return;const w=view.clientWidth,h=view.clientHeight,im=state.memeImage;state.scale=Math.min((w-24)/im.width,(h-24)/im.height,3);state.baseScale=state.scale;state.offsetX=(w-im.width*state.scale)/2;state.offsetY=(h-im.height*state.scale)/2;state._fitDone=true;draw()}
 function screenToImage(x,y){return{x:(x-state.offsetX)/state.scale,y:(y-state.offsetY)/state.scale}}
@@ -337,12 +338,69 @@ function crc32(buf){let c=0xffffffff;for(const b of buf)c=crcTable[(c^b)&255]^(c
 function zipArchive(entries){const enc=new TextEncoder(),parts=[],central=[];let offset=0;for(const e of entries){const name=enc.encode(e.name),data=e.data,crc=crc32(data),lh=new Uint8Array(30+name.length),v=new DataView(lh.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);lh.set(name,30);parts.push(lh,data);const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);central.push(ch);offset+=lh.length+data.length}const centralSize=central.reduce((s,x)=>s+x.length,0);const tail=new Uint8Array(22),dv=new DataView(tail.buffer);dv.setUint32(0,0x06054b50,true);dv.setUint16(8,entries.length,true);dv.setUint16(10,entries.length,true);dv.setUint32(12,centralSize,true);dv.setUint32(16,offset,true);return new Blob([...parts,...central,tail],{type:'application/zip'})}
 $('#exportZip').onclick=async e=>{if(!state.memeImage){toast('請先上傳原始梗圖');return}const btn=e.currentTarget;btn.disabled=true;btn.textContent='正在準備 ZIP…';try{const entries=[];for(const item of itemsForExport())entries.push({name:item.name,data:new Uint8Array(await item.blob.arrayBuffer())});entries.push({name:'02_annotated_meme.png',data:new Uint8Array(await(await canvasBlob(annotatedCanvas())).arrayBuffer())});entries.push({name:'03_creation_overview.png',data:new Uint8Array(await(await canvasBlob(await overviewCanvas())).arrayBuffer())});const enc=new TextEncoder();entries.push({name:'prompt.txt',data:enc.encode(buildPrompt())});entries.push({name:'project.json',data:enc.encode(JSON.stringify({version:4,meme:state.meme?.name,refs:state.refs.map((r,i)=>({id:r.id,name:r.name,filename:`references/reference_${String(i+1).padStart(2,'0')}_${safeName(r.name)}.${extFor(r.blob)}`})),regions:state.regions,style:state.style},null,2))});downloadBlob(zipArchive(entries),'Meme-Studio-Task.zip');toast('已下載任務包 ZIP')}catch(err){console.error(err);toast('匯出失敗：'+err.message)}finally{btn.disabled=false;btn.textContent='下載完整 ZIP'}};
 
+
+
+// Quick mode is deliberately independent of the advanced region editor.
+// It uses the original full-resolution files; nothing is downscaled into an overview.
+function chosenQuickRef(){return state.refs.find(r=>r.id===quickRefId)||state.refs[0]||null}
+function quickPrompt(){
+ const ref=chosenQuickRef();
+ const style=document.querySelector('input[name="quickStyle"]:checked')?.value||'faithful';
+ const mode={faithful:'忠實重現原梗圖角色的眼神、眉毛、嘴型、神情、頭部方向、手勢、身體動作及人物互動。',funny:'保留原梗圖的核心神情、姿勢及笑點，允許適度加強戲劇性，但不要憑空換成另一個表情或動作。',line:'保留原梗圖的表情、姿勢與笑點，整體以純黑白、輪廓清楚、適合手繪的簡潔線條重新繪製。'}[style];
+ const note=$('#quickNote')?.value.trim();
+ return [
+  '請直接根據附上的兩張圖片，重新創作一張梗圖。這是趣味創作，不是現實事件紀錄。',
+  '',
+  '【圖片角色】',
+  '原始梗圖：本次分享的原始梗圖圖片，提供整體場景、人物姿勢、鏡頭角度、表情、互動與幽默重點。',
+  `人物參考：本次分享的另一張人物照片${ref?`（${ref.name}）`:''}，主要提供主角的臉型、五官、髮型與辨識特徵。`,
+  '',
+  '【創作任務】',
+  '讓人物參考照片中的人自然地「重新演出」原始梗圖的主要角色，而不是把照片的臉貼到原圖上。',
+  '人物的外貌參考人物照片；表情、神情、姿勢、手勢及情境原則上參考原始梗圖。不要無意識地搬用人物照片本身的嘴型或動作。',
+  mode,
+  '保留原梗圖的構圖、場景、重要物件與搞笑氛圍；人物的臉和身體應自然融合，光線與畫風一致。',
+  '如果原梗圖有多位角色，預設僅替換主要角色，其他人物盡量保留；無法判斷主角時請先詢問。',
+  ...(note?['',`【補充要求】${note}`]:[]),
+  '', '【輸出】直接生成新圖片，不要加入編號、框線、說明文字或多餘內容。'
+ ].join('\n');
+}
+function updateQuickUI(){
+ const m=$('#quickMemePreview'),rimg=$('#quickRefPreview'),ref=chosenQuickRef();
+ $('#quickMemeLabel').textContent=state.meme?.name||'選擇梗圖';
+ if(state.meme?.blob){if(quickMemeBlob!==state.meme.blob){previewBlob(m,state.meme.blob);quickMemeBlob=state.meme.blob}}else{m.classList.add('hidden');quickMemeBlob=null}
+ const wrap=$('#quickRefChooseWrap'),chooser=$('#quickRefChoose');chooser.replaceChildren();
+ state.refs.forEach((x,i)=>{const opt=document.createElement('option');opt.value=x.id;opt.textContent=`素材 ${String.fromCharCode(65+i)} · ${x.name}`;chooser.append(opt)});
+ wrap.classList.toggle('hidden',state.refs.length<=1);
+ if(ref){quickRefId=ref.id;chooser.value=ref.id;$('#quickRefLabel').textContent=ref.name;if(quickReferenceBlob!==ref.blob){previewBlob(rimg,ref.blob);quickReferenceBlob=ref.blob}}else{$('#quickRefLabel').textContent='選擇人物照片';rimg.classList.add('hidden');quickReferenceBlob=null}
+ $('#quickStatus').textContent=state.meme&&ref?'已準備 2 張高畫質原圖＋Prompt。分享後請在 ChatGPT 確認附件。':'請先選擇梗圖和人物照片。';
+ $('#quickShare').disabled=!(state.meme&&ref);
+ $('#quickPromptPreview').textContent=quickPrompt();
+}
+$('#quickPickMeme').onclick=()=>$('#memeInput').click();
+$('#quickPickRef').onclick=()=>$('#referenceInput').click();
+$('#quickRefChoose').onchange=e=>{quickRefId=e.target.value;updateQuickUI()};
+document.querySelectorAll('input[name="quickStyle"]').forEach(x=>x.addEventListener('change',updateQuickUI));
+$('#quickNote').addEventListener('input',updateQuickUI);
+$('#quickAdvanced').onclick=()=>switchTab('assets');
+$('#quickCopyPrompt').onclick=async()=>{if(!state.meme||!chosenQuickRef()){toast('請先選擇兩張圖片');return}try{await navigator.clipboard.writeText(quickPrompt());toast('已複製極速模式 Prompt')}catch{toast('無法複製，請從預覽手動選取')}};
+$('#quickShare').onclick=async()=>{
+ const ref=chosenQuickRef();if(!state.meme||!ref){toast('請先選擇兩張圖片');return}
+ const files=[new File([state.meme.blob],`01_original_meme.${extFor(state.meme.blob)}`,{type:state.meme.blob.type}),new File([ref.blob],`02_reference_character.${extFor(ref.blob)}`,{type:ref.blob.type})];
+ const payload={files,text:quickPrompt(),title:'Meme Prompt Studio — 極速梗圖'};
+ try{
+  if(!navigator.share)throw Error('瀏覽器不支援原生分享');
+  if(navigator.canShare&&!navigator.canShare({files}))throw Error('此裝置不支援兩張圖片一起分享');
+  await navigator.share(payload);toast('已開啟分享，請確認 ChatGPT 收到兩張原圖與文字');
+ }catch(e){if(e.name==='AbortError')toast('已取消分享');else toast('無法完成分享：'+e.message+'；請用精準模式的下載／複製功能')}
+};
+
 function initDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('meme-prompt-studio-phase1',1);req.onupgradeneeded=()=>req.result.createObjectStore('draft');req.onsuccess=()=>{db=req.result;resolve()};req.onerror=()=>reject(req.error)})}
 function readDb(){return new Promise((resolve,reject)=>{const req=db.transaction('draft').objectStore('draft').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function writeDb(data){return new Promise((resolve,reject)=>{const req=db.transaction('draft','readwrite').objectStore('draft').put(data,'current');req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error)})}
 function clearDb(){return new Promise((resolve,reject)=>{const req=db.transaction('draft','readwrite').objectStore('draft').delete('current');req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error)})}
 function scheduleSave(){preparedShare=null;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{if(!db)return;try{await writeDb({meme:state.meme,refs:state.refs,regions:state.regions,style:state.style})}catch(e){console.warn(e);toast('草稿儲存失敗：可能是瀏覽器空間不足')}},450)}
-async function restore(){if(!db)return;let data;try{data=await readDb()}catch{return}if(!data)return;state.refs=data.refs||[];state.regions=data.regions||[];state.style={...state.style,...(data.style||{})};syncStyleFields();state.meme=data.meme||null;if(state.meme){try{state.memeImage=await fileToImage(state.meme.blob);$('#memeName').textContent=state.meme.name;previewBlob($('#memePreview'),state.meme.blob)}catch{state.meme=null;state.memeImage=null;state.regions=[]}}renderRefs();renderQuick();renderCards()}
+async function restore(){if(!db)return;let data;try{data=await readDb()}catch{return}if(!data)return;state.refs=data.refs||[];state.regions=data.regions||[];state.style={...state.style,...(data.style||{})};syncStyleFields();state.meme=data.meme||null;if(state.meme){try{state.memeImage=await fileToImage(state.meme.blob);$('#memeName').textContent=state.meme.name;previewBlob($('#memePreview'),state.meme.blob)}catch{state.meme=null;state.memeImage=null;state.regions=[]}}renderRefs();renderQuick();renderCards();updateQuickUI()}
 $('#resetBtn').onclick=async()=>{if(!confirm('確定清空所有照片、框選區域及草稿？這個操作無法復原。'))return;clearTimeout(saveTimer);try{if(db)await clearDb()}catch{}location.reload()};
 window.addEventListener('resize',()=>{resizeCanvas();draw()});
 (async()=>{try{await initDb();await restore()}catch(err){console.warn(err);toast('無法啟用本機儲存，請使用一般瀏覽模式')}resizeCanvas();renderQuick();draw()})();

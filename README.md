@@ -8,19 +8,18 @@ app_file: index.html
 pinned: false
 ---
 
-# Meme Prompt Studio Phase 2.4
+# Meme Prompt Studio · Phase 2.5
 
-Static HTML / CSS / JS browser app. Upload one base meme, select regions, attach up to 10 references, set global style, generate an annotated overview and prompt, copy individual images, and export ZIP.
+## 新增：極速模式
+首頁預設開啟「⚡ 極速」。上傳原始梗圖＋人物照片，選擇忠實重演／搞笑加強／黑白線條，即可透過手機原生分享一次傳送 **兩張完整解析度圖片與 Prompt**。不需畫框，也不使用會縮小五官細節的總覽圖。
 
-**Phase 2.3.1** changes: preservation instructions are explicitly separated into original-meme and reference-source properties, including multiple checkboxes and optional notes. Existing drafts with the older `preserve` value are migrated into the original-meme note without discarding content. Export includes a precision/quick share mode using the Web Share API: quick = overview image + prompt; precision = overview image + original meme + annotated meme + ALL uploaded reference images, even if not yet selected in a region card + prompt. No API calls or server image uploads. The receiving app may drop files, prompt text, or not open a particular ChatGPT Project; this cannot be guaranteed. Each image also retains independent copy/download actions, and ZIP backup remains available.
+在多位人物素材時，可從下拉選擇本次要使用的人物；若梗圖有多個待替換角色，請進入「① 素材 → ② 框選 → ③ 修改卡片」的進階模式。進階模式的全域風格、一鍵精準分享、所有素材與備份功能均保留。
 
-Run locally with VS Code Live Server, or upload all four files to a Hugging Face Static Space. For mobile sharing, use a secure HTTPS origin. Share functionality must be tested on the device/browser and recipient app.
+## 部署
+將 `index.html`、`styles.css`、`app.js`、`README.md` 放到 Hugging Face Static Space 根目錄。可直接以 HTTPS 網址從手機瀏覽器開啟。不需要 API Key 或後端。
 
-**Phase 2.3.1 fix:** Share count is shown before sharing, including filenames. Precision mode always includes all uploaded references. For two references, it should prepare 5 images + Prompt. Actual recipient handling requires device testing.
-
-
-## Phase 2.4 — 角色重演
-
-在「修改卡片 → 替換人物」新增三個分開的來源：**外貌**、**表情神情**、**身體姿勢與手勢**。每項都能選擇原始梗圖、目前指定素材、任何已上傳素材或自訂描述，並可設定表情演出強度（忠實／適度誇張／高度戲劇化）。預設外貌以指定參考素材為準，表情與動作以原始梗圖為準。系統 Prompt 強調「讓人物重新演出，而非只是換臉」，並對來源衝突設定優先順序。
-
-保留 Phase 2.3.1 的 **精準分享全部素材、快速分享、個別複製／下載、ZIP 匯出、IndexedDB 草稿**。原有草稿在讀取時自動使用 Phase 2.4 預設的表演設定，不刪除舊的欄位內容。請留意：舊版已填寫的自由描述及保留勾選不會由程式推斷成指定來源，必要時請至第三頁逐一檢查。
+## 注意
+- 系統分享是否同時帶入兩張圖與文字，取決於接收 App 的分享支援；請在 ChatGPT 實際確認。
+- 本工具不直接生成圖片，也不能強制將內容送至指定 ChatGPT 專案。
+- 草稿仍沿用既有 IndexedDB 名稱 `meme-prompt-studio-phase1`，與前一版相容。
+- 原圖與人物照只儲存在瀏覽器本機，使用分享功能時才交由系統分享至選定 App。
